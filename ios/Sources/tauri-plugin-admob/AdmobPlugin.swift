@@ -86,7 +86,7 @@ class AdmobPlugin: Plugin {
   @objc public func configure(_ invoke: Invoke) throws {
     let args = try invoke.parseArgs(InvokeArgs.self)
     if let muted = args.appMuted {
-      MobileAds.shared.isAppMuted = muted
+      MobileAds.shared.isApplicationMuted = muted
     }
     if let volume = args.appVolume {
       MobileAds.shared.applicationVolume = volume

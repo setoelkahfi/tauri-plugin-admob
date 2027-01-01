@@ -50,7 +50,7 @@ extension InvokeArgs {
       options.userIdentifier = userId
     }
     if let customData = ssv.customData {
-      options.customRewardString = customData
+      options.customRewardText = customData
     }
     return options
   }
@@ -60,7 +60,7 @@ extension InvokeArgs {
   func applyRequestConfiguration() {
     let config = MobileAds.shared.requestConfiguration
     if let rating = maxAdContentRating {
-      config.maxAdContentRating = MaxAdContentRating(rawValue: rating)
+      config.maxAdContentRating = GADMaxAdContentRating(rawValue: rating)
     }
     if let child = tagForChildDirectedTreatment {
       config.tagForChildDirectedTreatment = NSNumber(value: child)
