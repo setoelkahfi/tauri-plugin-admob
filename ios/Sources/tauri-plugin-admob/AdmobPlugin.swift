@@ -10,6 +10,9 @@ class AdmobPlugin: Plugin {
   private var webView: WKWebView?
   private var ads: [Int: AdBase] = [:]
   private var bannerContainerConstraints: [NSLayoutConstraint] = []
+  private var webViewConstraints: [NSLayoutConstraint] = []
+  /// The banner the web view is currently making room for.
+  private weak var roomMadeFor: UIView?
 
   // MARK: - Lifecycle
 
@@ -203,7 +206,8 @@ class AdmobPlugin: Plugin {
 
   /// Attaches a banner view to the root view, pinned to the top or bottom.
   func attachBanner(_ bannerView: BannerView, top: Bool) {
-    guard let container = topViewController?.view else { return }
+    // Next to the web view, not on whatever sheet happens to be on top.
+    guard let container = webView?.superview ?? topViewController?.view else { return }
     if bannerView.superview !== container {
       bannerView.removeFromSuperview()
       NSLayoutConstraint.deactivate(bannerContainerConstraints)
@@ -219,6 +223,37 @@ class AdmobPlugin: Plugin {
       NSLayoutConstraint.activate(bannerContainerConstraints)
     }
     container.bringSubviewToFront(bannerView)
+  }
+
+  /// Ends the web view where the banner starts, so the ad never covers the page.
+  /// Android gets the same result by laying the two out in one column.
+  func makeRoom(for bannerView: UIView, top: Bool) {
+    guard let webView = webView, let container = webView.superview,
+      bannerView.superview === container
+    else { return }
+    NSLayoutConstraint.deactivate(webViewConstraints)
+    webView.translatesAutoresizingMaskIntoConstraints = false
+    webViewConstraints = [
+      webView.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+      webView.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+      webView.topAnchor.constraint(equalTo: top ? bannerView.bottomAnchor : container.topAnchor),
+      webView.bottomAnchor.constraint(
+        equalTo: top ? container.bottomAnchor : bannerView.topAnchor),
+    ]
+    NSLayoutConstraint.activate(webViewConstraints)
+    roomMadeFor = bannerView
+  }
+
+  /// Gives the web view the whole container back.
+  func reclaimRoom(from bannerView: UIView) {
+    guard roomMadeFor === bannerView, let webView = webView,
+      let container = webView.superview
+    else { return }
+    NSLayoutConstraint.deactivate(webViewConstraints)
+    webViewConstraints = []
+    webView.translatesAutoresizingMaskIntoConstraints = true
+    webView.frame = container.bounds
+    roomMadeFor = nil
   }
 }
 

@@ -8,6 +8,8 @@ import GoogleMobileAds
 class Banner: AdBase, BannerViewDelegate {
   private var bannerView: BannerView?
   private let position: String
+  private var isWanted = false
+  private var hasAd = false
 
   init(id: Int, adUnitId: String, plugin: AdmobPlugin, position: String) {
     self.position = position
@@ -36,23 +38,43 @@ class Banner: AdBase, BannerViewDelegate {
       return
     }
     plugin.attachBanner(bannerView, top: position == "top")
-    bannerView.isHidden = false
+    isWanted = true
+    updateLayout()
     invoke.resolve()
   }
 
   override func hide(invoke: Invoke) {
-    bannerView?.isHidden = true
+    isWanted = false
+    updateLayout()
     invoke.resolve()
   }
 
   override func destroy() {
+    isWanted = false
+    updateLayout()
     bannerView?.removeFromSuperview()
     bannerView = nil
+    hasAd = false
+  }
+
+  /// The banner takes space from the page only while it is wanted and holds an
+  /// ad, so a failed request leaves no empty strip.
+  private func updateLayout() {
+    guard let bannerView = bannerView, bannerView.superview != nil else { return }
+    let isVisible = isWanted && hasAd
+    bannerView.isHidden = !isVisible
+    if isVisible {
+      plugin?.makeRoom(for: bannerView, top: position == "top")
+    } else {
+      plugin?.reclaimRoom(from: bannerView)
+    }
   }
 
   // MARK: - BannerViewDelegate
 
   func bannerViewDidReceiveAd(_ bannerView: BannerView) {
+    hasAd = true
+    updateLayout()
     emit(Events.bannerLoad)
   }
 
